@@ -148,7 +148,7 @@
               autocomplete="off"
               required
             >
-            <button type="submit" class="btn btn-primary" style="padding: 12px 22px; font-size: 0.98rem; font-weight: 700; border-radius: 8px; cursor: pointer;">
+            <button type="submit" id="submit-btn" class="btn btn-primary" style="padding: 12px 22px; font-size: 0.98rem; font-weight: 700; border-radius: 8px; cursor: pointer;">
               🔍 Cek Nilai
             </button>
           </div>
@@ -209,31 +209,72 @@
 
   <script src="nilai-rapor-data.js"></script>
   <script>
-    function cekNilai(event) {
-      event.preventDefault();
-      var raw = document.getElementById("token-input").value.trim().toLowerCase();
-      var errEl = document.getElementById("error-msg");
-      var cardEl = document.getElementById("result-card");
+    var SPREADSHEET_ID = "17_U5adv9vTWeZ9jLdkvboNC096OXkfoZeQqfml2rjd8";
+    var SHEET_NAME = "Rekap Skor (Edit)";
 
-      errEl.style.display = "none";
-      cardEl.style.display = "none";
+    function cellVal(row, idx) {
+      if (!row || !row.c || !row.c[idx]) return "";
+      var cell = row.c[idx];
+      if (cell.v === null || cell.v === undefined) return "";
+      return String(cell.v).trim();
+    }
 
-      // Validasi format rombel-nomor presensi, contoh: x-e5-1, xi-f10-12, xii-f4-3
-      var formatOk = /^(x|xi|xii)-[a-z]\d{1,2}-\d{1,2}$/.test(raw);
-      if (!formatOk) {
-        errEl.textContent = "Format token tidak valid. Gunakan format rombel-nomor presensi (contoh: x-e5-1).";
-        errEl.style.display = "block";
-        return;
+    async function fetchLiveStudent(rawToken) {
+      var tokenNoHyphen = rawToken.replace(/-/g, "");
+      var tq = "SELECT B,C,D,E,F,G,J,K,P,Q,R WHERE R='" + tokenNoHyphen + "'";
+      var url =
+        "https://docs.google.com/spreadsheets/d/" +
+        SPREADSHEET_ID +
+        "/gviz/tq?tqx=out:json&sheet=" +
+        encodeURIComponent(SHEET_NAME) +
+        "&tq=" +
+        encodeURIComponent(tq);
+
+      var resp = await fetch(url, { cache: "no-store" });
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      var text = await resp.text();
+      var jsonStr = text.replace(/^[\s\S]*?setResponse\(/, "").replace(/\);\s*$/, "");
+      var parsed = JSON.parse(jsonStr);
+      if (parsed.status !== "ok" || !parsed.table || !parsed.table.rows) {
+        throw new Error("Invalid response");
       }
 
-      var db = window.NILAI_RAPOR_DATA || {};
-      var student = db[raw];
-      if (!student) {
-        errEl.textContent = "Token \"" + raw + "\" tidak ditemukan. Pastikan rombel dan nomor presensi sudah benar.";
-        errEl.style.display = "block";
-        return;
-      }
+      for (var i = 0; i < parsed.table.rows.length; i++) {
+        var row = parsed.table.rows[i];
+        var rombel = cellVal(row, 0);
+        var absen = cellVal(row, 1);
+        var nama = cellVal(row, 2);
+        if (!rombel || !nama || nama.toUpperCase().indexOf("MUTASI") !== -1) continue;
+        if ((rombel.toLowerCase() + "-" + absen) !== rawToken) continue;
 
+        var spAlf = cellVal(row, 3);
+        var spNum = cellVal(row, 4);
+        var asts = cellVal(row, 5);
+        var keakt = cellVal(row, 6);
+        var asas = cellVal(row, 7);
+        var nilaiAkhir = cellVal(row, 8);
+        var remedial = cellVal(row, 9);
+
+        var speakingDisp = (spAlf && spNum)
+          ? (spAlf + " (" + spNum + ")")
+          : (spNum || spAlf || "Belum Ada");
+
+        return {
+          rombel: rombel,
+          absen: absen,
+          nama: nama,
+          speaking: speakingDisp,
+          asts: asts || "Belum Mengerjakan",
+          keaktifan: keakt || "-",
+          asas: asas || "Belum Ada",
+          nilaiAkhir: nilaiAkhir || "-",
+          remedial: remedial || "Tidak ada (Tuntas)"
+        };
+      }
+      return null;
+    }
+
+    function renderStudent(student) {
       document.getElementById("res-rombel").textContent = student.rombel;
       document.getElementById("res-nama").textContent = student.nama;
       document.getElementById("res-speaking").textContent = student.speaking;
@@ -254,7 +295,48 @@
       var isTuntas = student.remedial.toLowerCase().indexOf("tuntas") !== -1;
       remEl.innerHTML = '<span class="badge-status ' + (isTuntas ? 'badge-ok' : 'badge-warn') + '">' + student.remedial + '</span>';
 
-      cardEl.style.display = "block";
+      document.getElementById("result-card").style.display = "block";
+    }
+
+    async function cekNilai(event) {
+      event.preventDefault();
+      var raw = document.getElementById("token-input").value.trim().toLowerCase();
+      var errEl = document.getElementById("error-msg");
+      var cardEl = document.getElementById("result-card");
+      var btnEl = document.getElementById("submit-btn");
+
+      errEl.style.display = "none";
+      cardEl.style.display = "none";
+
+      // Validasi format rombel-nomor presensi, contoh: x-e5-1, xi-f10-12, xii-f4-3
+      var formatOk = /^(x|xi|xii)-[a-z]\d{1,2}-\d{1,2}$/.test(raw);
+      if (!formatOk) {
+        errEl.textContent = "Format token tidak valid. Gunakan format rombel-nomor presensi (contoh: x-e5-1).";
+        errEl.style.display = "block";
+        return;
+      }
+
+      btnEl.disabled = true;
+      btnEl.textContent = "⏳ Memuat...";
+
+      var student = null;
+      try {
+        student = await fetchLiveStudent(raw);
+      } catch (e) {
+        var db = window.NILAI_RAPOR_DATA || {};
+        student = db[raw] || null;
+      } finally {
+        btnEl.disabled = false;
+        btnEl.textContent = "🔍 Cek Nilai";
+      }
+
+      if (!student) {
+        errEl.textContent = "Token \"" + raw + "\" tidak ditemukan. Pastikan rombel dan nomor presensi sudah benar.";
+        errEl.style.display = "block";
+        return;
+      }
+
+      renderStudent(student);
     }
   </script>
 </body>
