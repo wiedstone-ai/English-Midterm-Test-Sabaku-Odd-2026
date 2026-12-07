@@ -21,7 +21,7 @@ let timerInterval = null;
 let isExamSubmitted = false;
 let currentMode = "exam";
 let studentIdentity = { tingkat: "X-E", rombel: "1", presensi: "1", nama: "Siswa" };
-let audioSpeed = 1.0;
+let audioSpeechRate = 1.0;
 let remedialAuth = null;
 
 function isBadAnswerSequence(prevKeys, candidateKey) {
