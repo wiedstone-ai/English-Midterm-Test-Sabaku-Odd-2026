@@ -159,6 +159,9 @@
             <button type="button" onclick="submitPortalForm('ASTS')" class="btn btn-block" style="background: linear-gradient(135deg, #059669 0%, #047857 100%); color: white; border: none; padding: 14px 18px; font-size: 1.05rem; font-weight: 700; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 6px -1px rgba(5, 150, 105, 0.25); cursor: pointer;">
               <span>📘</span> Masuk ASTS Gasal (Asesmen Sumatif Tengah Semester Gasal) ➔
             </button>
+            <button type="button" onclick="submitPortalForm('REMEDIAL_ASAS')" class="btn btn-block" style="background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%); color: white; border: none; padding: 14px 18px; font-size: 1.05rem; font-weight: 700; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 6px -1px rgba(220, 38, 38, 0.25); cursor: pointer;">
+              <span>📝</span> Masuk Remedial ASAS Gasal 2026/2027 ➔
+            </button>
             <a href="nilai-rapor.html" class="btn btn-block" style="background: linear-gradient(135deg, #d97706 0%, #b45309 100%); color: white; border: none; padding: 14px 18px; font-size: 1.05rem; font-weight: 700; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 6px -1px rgba(217, 119, 6, 0.25); text-decoration: none; cursor: pointer;">
               <span>📊</span> Cek Nilai Rapor Semester Gasal 2026/2027 ➔
             </a>
@@ -204,6 +207,15 @@
       const katBox = document.getElementById('kategori-container');
       if (tingkat === 'XI' || tingkat === 'XII') {
         katBox.style.display = 'block';
+      } else if (jenisAsesmen === 'REMEDIAL_ASAS') {
+        try {
+          Object.keys(localStorage).forEach((k) => {
+            if (k.startsWith('sabaku_remedial_progress_')) {
+              localStorage.removeItem(k);
+            }
+          });
+        } catch (err) {}
+        window.location.href = 'masuk-remedial.html';
       } else {
         katBox.style.display = 'none';
         document.getElementById('kat-wajib').checked = false;
@@ -215,6 +227,15 @@
     function selectKategori(val) {
       if (val === 'wajib') {
         document.getElementById('kat-wajib').checked = true;
+      } else if (jenisAsesmen === 'REMEDIAL_ASAS') {
+        try {
+          Object.keys(localStorage).forEach((k) => {
+            if (k.startsWith('sabaku_remedial_progress_')) {
+              localStorage.removeItem(k);
+            }
+          });
+        } catch (err) {}
+        window.location.href = 'masuk-remedial.html';
       } else {
         document.getElementById('kat-tl').checked = true;
       }
@@ -296,9 +317,27 @@
           window.location.href = 'kelas-xii-tl-asas.html';
         } else if (finalTingkatCode === 'XII-F') {
           window.location.href = 'kelas-xii-asas.html';
-        } else {
+        } else if (jenisAsesmen === 'REMEDIAL_ASAS') {
+        try {
+          Object.keys(localStorage).forEach((k) => {
+            if (k.startsWith('sabaku_remedial_progress_')) {
+              localStorage.removeItem(k);
+            }
+          });
+        } catch (err) {}
+        window.location.href = 'masuk-remedial.html';
+      } else {
           window.location.href = 'kelas-x-asas.html';
         }
+      } else if (jenisAsesmen === 'REMEDIAL_ASAS') {
+        try {
+          Object.keys(localStorage).forEach((k) => {
+            if (k.startsWith('sabaku_remedial_progress_')) {
+              localStorage.removeItem(k);
+            }
+          });
+        } catch (err) {}
+        window.location.href = 'masuk-remedial.html';
       } else {
         // Mode ASTS Real: Hapus cache jawaban ASTS lama agar peserta wajib mengisi ulang dari awal
         try {

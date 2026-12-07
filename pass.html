@@ -227,6 +227,32 @@
         </div>
       </div>
 
+      <!-- Card 2B: Token Remedial ASAS Gasal -->
+      <div class="admin-card" style="border-left: 5px solid #dc2626; background: #fef2f2;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+          <div>
+            <h3 style="color: #7f1d1d; margin: 0; font-size: 1.25rem;">📝 Token Remedial ASAS Gasal 2026/2027 (Semua Jenjang)</h3>
+            <p style="color: #991b1b; font-size: 0.85rem; margin-top: 4px;">
+              Berlaku untuk seluruh peserta Remedial ASAS (X Wajib, XI Wajib, XI TL, XII Wajib, XII TL) pada <code>masuk-remedial.html</code>.
+            </p>
+          </div>
+          <span class="badge-status" style="background: #fee2e2; color: #991b1b;">REMEDIAL ASAS</span>
+        </div>
+
+        <div style="display: flex; gap: 12px; margin-top: 14px; flex-wrap: wrap;">
+          <input type="text" id="pass-remedial" class="form-control pass-input" placeholder="Contoh: REMEDIAL2026" style="flex: 2; min-width: 220px;">
+          <button type="button" class="btn btn-outline" onclick="generateRandomPass('pass-remedial')" style="flex: 1; min-width: 130px;">
+            🎲 Acak
+          </button>
+          <button type="button" class="btn btn-primary" onclick="saveSinglePassword('REMEDIAL_ASAS', 'pass-remedial')" style="flex: 1.5; min-width: 170px; background: #dc2626; border: none;">
+            💾 Simpan Token Remedial
+          </button>
+        </div>
+        <div style="font-size: 0.8rem; color: #991b1b; margin-top: 8px;" id="meta-remedial">
+          Terakhir diperbarui: Memuat... (Default jika belum disimpan: <code>REMEDIAL2026</code>)
+        </div>
+      </div>
+
       <!-- Card 3: Panduan & Pengujian -->
       <div class="admin-card" style="background: #fdf4ff; border-color: #f5d0fe;">
         <h4 style="color: #86198f; margin-top: 0;">💡 Panduan Penggunaan untuk Pengawas / Guru:</h4>
@@ -1345,7 +1371,8 @@ function sendJsonResponse(obj, callback) {
           'XI-F': { id: 'pass-xif', meta: 'meta-xif' },
           'XI-TL': { id: 'pass-xitl', meta: 'meta-xitl' },
           'XII-F': { id: 'pass-xiif', meta: 'meta-xiif' },
-          'XII-TL': { id: 'pass-xiitl', meta: 'meta-xiitl' }
+          'XII-TL': { id: 'pass-xiitl', meta: 'meta-xiitl' },
+          'REMEDIAL_ASAS': { id: 'pass-remedial', meta: 'meta-remedial' }
         };
 
         for (const k in map) {
@@ -1402,6 +1429,14 @@ function sendJsonResponse(obj, callback) {
             document.getElementById('pass-xiitl').value = p['XII-TL'].password || '';
             document.getElementById('meta-xiitl').innerText = "Update: " + (p['XII-TL'].updatedAt || '-');
             customCache['XII-TL'] = p['XII-TL'].password;
+          }
+          if (p['REMEDIAL_ASAS']) {
+            document.getElementById('pass-remedial').value = p['REMEDIAL_ASAS'].password || '';
+            document.getElementById('meta-remedial').innerText = "Terakhir diperbarui: " + (p['REMEDIAL_ASAS'].updatedAt || '-');
+            customCache['REMEDIAL_ASAS'] = p['REMEDIAL_ASAS'].password;
+          } else {
+            document.getElementById('pass-remedial').value = customCache['REMEDIAL_ASAS'] || 'REMEDIAL2026';
+            document.getElementById('meta-remedial').innerText = "Belum disetel di sheet (menggunakan default: REMEDIAL2026)";
           }
 
           // Sinkronkan status Mode Bypass Password (default: OFF / wajib password)
@@ -1468,7 +1503,7 @@ function sendJsonResponse(obj, callback) {
           updateStatusBadge("🟢 Tersinkron (Versi Baru)", "#dcfce7", "#166534");
           
           const nowStr = new Date().toLocaleTimeString('id-ID');
-          const metaMap = { 'ALL': 'meta-all', 'X-E': 'meta-xe', 'XI-F': 'meta-xif', 'XI-TL': 'meta-xitl', 'XII-F': 'meta-xiif', 'XII-TL': 'meta-xiitl' };
+          const metaMap = { 'ALL': 'meta-all', 'X-E': 'meta-xe', 'XI-F': 'meta-xif', 'XI-TL': 'meta-xitl', 'XII-F': 'meta-xiif', 'XII-TL': 'meta-xiitl', 'REMEDIAL_ASAS': 'meta-remedial' };
           if (metaMap[tingkat]) {
             document.getElementById(metaMap[tingkat]).innerText = "Terakhir diperbarui: Hari ini, " + nowStr;
           }
