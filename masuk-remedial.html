@@ -72,16 +72,25 @@
   <main>
     <div class="auth-card">
       <div style="text-align: center; margin-bottom: 20px;">
-        <div style="font-size: 2.8rem; margin-bottom: 6px;">📝</div>
-        <h2 style="color: #7f1d1d; font-size: 1.45rem; margin-bottom: 6px;">
-          Verifikasi Token Remedial ASAS Gasal
+        <div style="font-size: 2.8rem; margin-bottom: 6px;">⛔</div>
+        <h2 style="color: #991b1b; font-size: 1.45rem; margin-bottom: 8px;">
+          Remedial ASAS Gasal Sudah Ditutup
         </h2>
-        <p style="color: var(--text-muted); font-size: 0.9rem;">
-          Silakan masukkan token resmi Remedial ASAS dari guru untuk membuka ruang ujian:
-        </p>
+        <div style="background: #fef2f2; border: 1.5px solid #fca5a5; color: #991b1b; border-radius: 10px; padding: 14px 16px; font-size: 0.92rem; line-height: 1.55; margin-bottom: 16px;">
+          Pelaksanaan <strong>Remedial ASAS Gasal 2026/2027</strong> telah resmi <strong>ditutup</strong>.<br>
+          Silakan cek hasil akhir Anda pada halaman <strong>Info Nilai Rapor Prediksi</strong> atau hubungi guru pengampu.
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <a href="nilai-rapor.html" class="btn btn-primary btn-block" style="padding: 12px; font-size: 1rem; font-weight: 700; text-decoration: none; text-align: center; background: linear-gradient(135deg, #d97706 0%, #b45309 100%); border: none; color: white; border-radius: 8px;">
+            📊 Cek Nilai Rapor Prediksi ➔
+          </a>
+          <a href="index.html" class="btn btn-outline btn-block" style="padding: 10px; font-size: 0.9rem; text-align: center; text-decoration: none; color: #64748b; border-color: #cbd5e1;">
+            ⬅️ Kembali ke Portal Utama
+          </a>
+        </div>
       </div>
 
-      <div class="student-badge-box">
+      <div class="student-badge-box" style="display: none;">
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;">
           <span style="font-size: 0.8rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Peserta Remedial ASAS</span>
           <span style="font-size: 0.8rem; background: #fee2e2; color: #991b1b; padding: 2px 8px; border-radius: 4px; font-weight: 700;" id="view-tingkat">Memuat...</span>
@@ -90,6 +99,7 @@
         <div style="font-size: 0.85rem; color: #475569;" id="view-meta">Rombel: - | Presensi: -</div>
       </div>
 
+      <div style="display: none;">
       <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 14px 16px; margin-bottom: 20px;">
         <div style="font-weight: 700; color: #166534; font-size: 0.92rem; display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
           <svg width="20" height="20" fill="none" stroke="#166534" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
@@ -133,6 +143,7 @@
           </a>
         </div>
       </form>
+      </div>
     </div>
   </main>
 
@@ -175,9 +186,9 @@
           'XII-TL': 'Kelas XII (Fase F — Tingkat Lanjut)'
         };
         document.getElementById('view-tingkat').innerText = tingkatMap[currentStudent.tingkat] || currentStudent.tingkat;
-        checkRemedialBypassMode();
+        // Remedial ASAS sudah ditutup: jangan auto-bypass
       } catch (err) {
-        window.location.href = 'index.html';
+        // Tetap tampilkan halaman penutupan Remedial ASAS
       }
     });
 
