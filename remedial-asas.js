@@ -111,7 +111,8 @@ function initStudentData() {
         tingkat: portalData.tingkat || "X",
         rombel: portalData.rombel || "1",
         presensi: portalData.presensi || "1",
-        nama: portalData.nama || "Siswa Kelas X"
+        nama: portalData.nama || "Siswa Kelas X",
+        loginTime: portalData.loginTime || 0
       };
       currentMode = portalData.mode || "practice";
       startFreshTest();
@@ -170,13 +171,15 @@ function startFreshTest() {
     const saved = localStorage.getItem(`sabaku_remedial_progress_${studentIdentity.tingkat || "X-E"}`);
     if (saved) {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed.questions) && parsed.questions.length > 0) {
-        restoredQuestions = parsed.questions;
+      if (parsed.loginTime === studentIdentity.loginTime && parsed.nama === studentIdentity.nama) {
+        if (Array.isArray(parsed.questions) && parsed.questions.length > 0) {
+          restoredQuestions = parsed.questions;
+        }
+        if (parsed.userAnswers) userAnswers = parsed.userAnswers;
+        if (parsed.flaggedQuestions) flaggedQuestions = new Set(parsed.flaggedQuestions);
+        if (parsed.remainingSeconds !== undefined) remainingSeconds = parsed.remainingSeconds;
+        if (parsed.currentIndex !== undefined) currentQuestionIndex = parsed.currentIndex;
       }
-      if (parsed.userAnswers) userAnswers = parsed.userAnswers;
-      if (parsed.flaggedQuestions) flaggedQuestions = new Set(parsed.flaggedQuestions);
-      if (parsed.remainingSeconds !== undefined) remainingSeconds = parsed.remainingSeconds;
-      if (parsed.currentIndex !== undefined) currentQuestionIndex = parsed.currentIndex;
     }
   } catch (err) {
     console.warn("Progress restore warning:", err);
@@ -866,6 +869,8 @@ function saveProgressToLocalStorage() {
   if (isExamSubmitted) return;
   try {
     const data = {
+      loginTime: studentIdentity.loginTime || 0,
+      nama: studentIdentity.nama,
       questions,
       userAnswers,
       flaggedQuestions: Array.from(flaggedQuestions),

@@ -248,6 +248,14 @@
 
     function grantAccess(enteredPass) {
       const normalizedPass = String(enteredPass || "").trim().toUpperCase();
+      // Matikan stream kamera uji sebelum pindah ke halaman ujian agar kamera tidak terkunci
+      try {
+        const testVid = document.getElementById('preview-test-video');
+        if (testVid && testVid.srcObject) {
+          testVid.srcObject.getTracks().forEach(t => t.stop());
+          testVid.srcObject = null;
+        }
+      } catch (e) {}
       try {
         Object.keys(localStorage).forEach((k) => {
           if (k.startsWith('sabaku_remedial_progress_')) {

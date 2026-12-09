@@ -172,33 +172,58 @@
     makeElementDraggable(container, header);
 
     // Request Webcam Stream (hindari false-positive blur saat dialog izin kamera terbuka)
-    isSystemDialogOpen = true;
-    try {
-      cameraStream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: "user",
-          width: { ideal: 320 },
-          height: { ideal: 240 }
-        },
-        audio: false
-      });
-      video.srcObject = cameraStream;
-    } catch (camErr) {
-      console.warn("Proctor camera stream error:", camErr);
-      const dot = header.querySelector("span span");
-      if (dot) {
-        dot.style.background = "#ef4444";
-        dot.style.boxShadow = "none";
+    async function startCamStream() {
+      isSystemDialogOpen = true;
+      try {
+        if (cameraStream) {
+          cameraStream.getTracks().forEach(t => t.stop());
+        }
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: "user",
+            width: { ideal: 320 },
+            height: { ideal: 240 }
+          },
+          audio: false
+        });
+        video.srcObject = cameraStream;
+        video.style.display = "block";
+        try { await video.play(); } catch (playErr) {}
+        const errBox = container.querySelector("#sabaku-cam-err");
+        if (errBox) errBox.remove();
+        const dot = header.querySelector("span span");
+        if (dot) {
+          dot.style.background = "#22c55e";
+          dot.style.boxShadow = "0 0 8px #22c55e";
+        }
+        const statusStrong = footer.querySelector("strong");
+        if (statusStrong) {
+          statusStrong.textContent = "Aktif";
+          statusStrong.style.color = "#22c55e";
+        }
+      } catch (camErr) {
+        console.warn("Proctor camera stream error:", camErr);
+        const dot = header.querySelector("span span");
+        if (dot) {
+          dot.style.background = "#ef4444";
+          dot.style.boxShadow = "none";
+        }
+        video.style.display = "none";
+        if (!container.querySelector("#sabaku-cam-err")) {
+          const errorMsg = document.createElement("div");
+          errorMsg.id = "sabaku-cam-err";
+          errorMsg.style.cssText = "padding: 10px 8px; color: #fca5a5; font-size: 10px; text-align: center; line-height: 1.4;";
+          errorMsg.innerHTML = '<strong>Kamera Belum Aktif</strong><br>Izinkan kamera pada peramban Anda.<br><button type="button" id="sabaku-cam-retry" style="margin-top:6px;padding:3px 8px;font-size:10px;font-weight:700;background:#10b981;color:#fff;border:none;border-radius:4px;cursor:pointer;">🔄 Aktifkan Kamera</button>';
+          container.insertBefore(errorMsg, footer);
+          const retryBtn = errorMsg.querySelector("#sabaku-cam-retry");
+          if (retryBtn) retryBtn.onclick = startCamStream;
+        }
+      } finally {
+        isSystemDialogOpen = false;
+        proctorGraceUntil = Date.now() + 1500;
       }
-      video.style.display = "none";
-      const errorMsg = document.createElement("div");
-      errorMsg.style.cssText = "padding: 12px 8px; color: #fca5a5; font-size: 10px; text-align: center; line-height: 1.4;";
-      errorMsg.innerHTML = "<strong>Kamera Belum Aktif</strong><br>Izinkan kamera pada peramban Anda.";
-      container.insertBefore(errorMsg, footer);
-    } finally {
-      isSystemDialogOpen = false;
-      proctorGraceUntil = Date.now() + 1500;
     }
+    await startCamStream();
   }
 
   // Utilitas Drag Element
