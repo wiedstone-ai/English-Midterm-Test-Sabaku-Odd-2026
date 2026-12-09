@@ -175,10 +175,51 @@
           'XII-TL': 'Kelas XII (Fase F — Tingkat Lanjut)'
         };
         document.getElementById('view-tingkat').innerText = tingkatMap[currentStudent.tingkat] || currentStudent.tingkat;
+        checkRemedialBypassMode();
       } catch (err) {
         window.location.href = 'index.html';
       }
     });
+
+    async function checkRemedialBypassMode() {
+      const inputEl = document.getElementById('input-password');
+      const btnEl = document.getElementById('btn-submit-pass');
+      try {
+        const resp = await fetch(GS_URL + "?action=get_passwords&t=" + Date.now());
+        const data = await resp.json();
+        if (data && data.status === "success" && data.passwords) {
+          const remBypassRow = data.passwords['REM_BYPASS_MODE'];
+          const isRemBypass = !!(remBypassRow && remBypassRow.status === 'AKTIF' && String(remBypassRow.password || '').trim().toUpperCase() === 'ON');
+          if (isRemBypass) {
+            if (inputEl) {
+              inputEl.value = "BYPASS (OTOMATIS)";
+              inputEl.disabled = true;
+            }
+            if (btnEl) {
+              btnEl.innerText = "⚡ Masuk Otomatis (Tanpa Token)...";
+              btnEl.disabled = true;
+            }
+            showStatus('⚡ <strong>Mode Bypass Token Remedial ASAS Aktif!</strong> Membuka ruang Remedial ASAS...', true);
+            grantAccess("BYPASS (OTOMATIS)");
+          }
+        }
+      } catch (err) {
+        try {
+          if (localStorage.getItem('sabaku_rem_bypass_mode') === 'ON') {
+            if (inputEl) {
+              inputEl.value = "BYPASS (OTOMATIS)";
+              inputEl.disabled = true;
+            }
+            if (btnEl) {
+              btnEl.innerText = "⚡ Masuk Otomatis (Tanpa Token)...";
+              btnEl.disabled = true;
+            }
+            showStatus('⚡ <strong>Mode Bypass Token Remedial ASAS Aktif!</strong> Membuka ruang Remedial ASAS...', true);
+            grantAccess("BYPASS (OTOMATIS)");
+          }
+        } catch (e) {}
+      }
+    }
 
     async function testStudentWebcam() {
       const videoEl = document.getElementById('preview-test-video');

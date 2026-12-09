@@ -251,6 +251,28 @@
         <div style="font-size: 0.8rem; color: #991b1b; margin-top: 8px;" id="meta-remedial">
           Terakhir diperbarui: Memuat... (Default jika belum disimpan: <code>REMEDIAL2026</code>)
         </div>
+
+        <hr style="border: none; border-top: 1px solid #fecaca; margin: 16px 0;">
+
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+          <div>
+            <strong style="color: #7f1d1d; font-size: 0.98rem;">⚡ Mode Masuk Remedial ASAS (Wajib Token vs Bypass)</strong>
+            <div style="font-size: 0.8rem; color: #991b1b;">Atur apakah peserta Remedial ASAS wajib memasukkan token atau otomatis masuk tanpa token.</div>
+          </div>
+          <span class="badge-status" id="rem-bypass-mode-badge" style="background: #dcfce7; color: #166534;">🔒 WAJIB TOKEN (DEFAULT)</span>
+        </div>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button type="button" id="btn-rem-mode-required" onclick="setRemBypassMode('OFF')" class="btn" style="flex: 1; min-width: 200px; padding: 10px 12px; font-weight: 700; border-radius: 8px; cursor: pointer; background: #059669; color: white; border: 2px solid #047857;">
+            🔒 Wajib Token Remedial (Default)
+          </button>
+          <button type="button" id="btn-rem-mode-bypass" onclick="setRemBypassMode('ON')" class="btn" style="flex: 1; min-width: 200px; padding: 10px 12px; font-weight: 700; border-radius: 8px; cursor: pointer; background: white; color: #b45309; border: 2px solid #f59e0b;">
+            ⚡ Otomatis / Bypass Token Remedial
+          </button>
+        </div>
+        <div style="font-size: 0.8rem; color: #991b1b; margin-top: 8px;" id="meta-rem-bypass">
+          Status saat ini: Wajib memasukkan token Remedial ASAS (Default).
+        </div>
       </div>
 
       <!-- Card 3: Panduan & Pengujian -->
@@ -1444,6 +1466,11 @@ function sendJsonResponse(obj, callback) {
           const isBypassOn = !!(bypassRow && bypassRow.status === 'AKTIF' && String(bypassRow.password || '').trim().toUpperCase() === 'ON');
           applyBypassModeUI(isBypassOn ? 'ON' : 'OFF', bypassRow ? bypassRow.updatedAt : null);
 
+          // Sinkronkan status Mode Bypass Token Remedial ASAS
+          const remBypassRow = p['REM_BYPASS_MODE'];
+          const isRemBypassOn = !!(remBypassRow && remBypassRow.status === 'AKTIF' && String(remBypassRow.password || '').trim().toUpperCase() === 'ON');
+          applyRemBypassModeUI(isRemBypassOn ? 'ON' : 'OFF', remBypassRow ? remBypassRow.updatedAt : null);
+
           localStorage.setItem('sabaku_custom_passwords', JSON.stringify(customCache));
           updateStatusBadge("🟢 Tersinkron (Versi Baru)", "#dcfce7", "#166534");
           showAlert('✅ <strong>Koneksi Berhasil!</strong> Data password berhasil disinkronkan langsung dari sheet "pass" Google Sheets.', true);
@@ -1602,6 +1629,64 @@ function sendJsonResponse(obj, callback) {
         showAlert('❌ Gagal menyimpan mode masuk: ' + (res.message || 'Terjadi kesalahan server'), false);
       } catch (err) {
         console.error('Save bypass mode error:', err);
+        showAlert('⚠️ Tersimpan lokal di browser ini. Gagal terhubung ke Google Sheets (' + err.message + ').', false);
+      }
+    }
+
+    function applyRemBypassModeUI(mode, updatedAt) {
+      const isOn = String(mode || 'OFF').toUpperCase() === 'ON';
+      localStorage.setItem('sabaku_rem_bypass_mode', isOn ? 'ON' : 'OFF');
+
+      const badge = document.getElementById('rem-bypass-mode-badge');
+      const btnReq = document.getElementById('btn-rem-mode-required');
+      const btnByp = document.getElementById('btn-rem-mode-bypass');
+      const meta = document.getElementById('meta-rem-bypass');
+
+      if (isOn) {
+        if (badge) {
+          badge.innerText = "⚡ BYPASS TOKEN REMEDIAL AKTIF";
+          badge.style.background = "#fef3c7";
+          badge.style.color = "#b45309";
+        }
+        if (btnReq) { btnReq.style.background = "white"; btnReq.style.color = "#059669"; }
+        if (btnByp) { btnByp.style.background = "#d97706"; btnByp.style.color = "white"; }
+        if (meta) {
+          meta.innerText = "Status saat ini: Peserta Remedial ASAS langsung masuk tanpa token (Bypass)." + (updatedAt ? " | Diperbarui: " + updatedAt : "");
+        }
+      } else {
+        if (badge) {
+          badge.innerText = "🔒 WAJIB TOKEN (DEFAULT)";
+          badge.style.background = "#dcfce7";
+          badge.style.color = "#166534";
+        }
+        if (btnReq) { btnReq.style.background = "#059669"; btnReq.style.color = "white"; }
+        if (btnByp) { btnByp.style.background = "white"; btnByp.style.color = "#b45309"; }
+        if (meta) {
+          meta.innerText = "Status saat ini: Wajib memasukkan token Remedial ASAS (Default)." + (updatedAt ? " | Diperbarui: " + updatedAt : "");
+        }
+      }
+    }
+
+    async function setRemBypassMode(mode) {
+      const targetMode = (String(mode).toUpperCase() === 'ON') ? 'ON' : 'OFF';
+      applyRemBypassModeUI(targetMode, 'Menyimpan...');
+      showAlert('⏳ Menyimpan pengaturan bypass Remedial ASAS (' + (targetMode === 'ON' ? 'Bypass Otomatis' : 'Wajib Token') + ') ke Google Sheets...', true);
+
+      try {
+        const ket = targetMode === 'ON' ? 'Mode Bypass Token Remedial ASAS AKTIF' : 'Mode Wajib Token Remedial ASAS (Default)';
+        const url = GS_URL + "?action=set_password&tingkat=REM_BYPASS_MODE&password=" + encodeURIComponent(targetMode) + "&keterangan=" + encodeURIComponent(ket) + "&t=" + Date.now();
+        const resp = await fetch(url);
+        const res = await resp.json();
+
+        if (res.status === "success") {
+          const nowStr = new Date().toLocaleTimeString('id-ID');
+          applyRemBypassModeUI(targetMode, 'Hari ini, ' + nowStr);
+          updateStatusBadge("🟢 Tersinkron (Versi Baru)", "#dcfce7", "#166534");
+          showAlert('🎉 <strong>Berhasil!</strong> Mode masuk Remedial ASAS diatur ke: <strong>' + (targetMode === 'ON' ? 'Otomatis / Bypass Token' : 'Wajib Masukkan Token (Default)') + '</strong>.', true);
+          return;
+        }
+        showAlert('⚠️ Tersimpan di browser ini, namun server belum merespons sukses.', false);
+      } catch (err) {
         showAlert('⚠️ Tersimpan lokal di browser ini. Gagal terhubung ke Google Sheets (' + err.message + ').', false);
       }
     }
